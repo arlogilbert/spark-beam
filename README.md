@@ -1,18 +1,48 @@
-# spark-beam
+<p align="center">
+  <img src="docs/images/beam-results.png" alt="Bar charts: Beam 1.0 on four DGX Sparks, stock vs tuned. One user: 39.95 tok/s prose, 56.71 tok/s code. Eight users: 105.2 prose, 150.0 code. Cold prefill: 3,340 / 3,480 / 2,970 tok/s at 4K / 32K / 128K." width="100%">
+</p>
 
-**Run Reflection AI's Beam 1.0 (501B) on four NVIDIA DGX Sparks at 57 tokens per second for code.**
+<h1 align="center">spark-beam</h1>
 
-This repo is the recipe and the evidence from tuning [Beam 1.0](https://huggingface.co/reflection/Beam-1.0-501B-A23B-NVFP4)
-on a four-Spark cluster in November 2026: the settings, two small patches to vLLM, the scripts that
-measured everything, and an honest list of the 25+ ideas that did not survive testing. It is written so you can
-hand it to your coding agent (Codex, Claude Code, or similar) and let it do the setup, with a human-readable
-explanation alongside.
+<p align="center"><b>Reflection AI's Beam 1.0 (501B) on four NVIDIA DGX Sparks: 57 tok/s for code, 150 tok/s across eight users, 1M-token context.</b></p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
+  <img alt="Hardware: 4x DGX Spark (GB10)" src="https://img.shields.io/badge/hardware-4x%20DGX%20Spark%20(GB10)-76b900">
+  <a href="https://huggingface.co/reflection/Beam-1.0-501B-A23B-NVFP4"><img alt="Model: Beam 1.0 501B NVFP4" src="https://img.shields.io/badge/model-Beam%201.0%20501B%20NVFP4-6e40c9"></a>
+  <img alt="Engine: vLLM, TP4" src="https://img.shields.io/badge/engine-vLLM%20TP4-30a2ff">
+  <img alt="Measured: November 2026" src="https://img.shields.io/badge/measured-Nov%202026-555">
+</p>
+
+**About the chart.** The grey bars are Beam exactly as it ships (official image, no drafter, reasoning on at low
+effort, two sequences at a time), so the single-user gains of +49% and +111% include the effect of turning reasoning
+off; measured like-for-like against the stock image with Reflection's drafter and launch-flag tuning, thinking off on
+both sides, the winner is +25% for prose and +30% for code (32.0 to 40.0 and 43.7 to 56.7 tok/s), and +4% / +5% / +13%
+for prefill. The grey eight-user bars are the same tuned engine held to the stock two-sequence limit. The dashed
+orange lines are a different model, DeepSeek V4.1 Flash, on the same four Sparks, shown for scale.
+
+---
+
+**Start here** (about five minutes): [What this is](#what-this-is) · [Results](#results) · [What you need](#what-you-need) · [Set it up with your agent](#set-it-up-with-your-agent) · [Using it](#using-it)
+
+**Going deeper** (optional): [How it works](#how-it-works) · [What we changed](#what-we-changed) · [What didn't work](#what-didnt-work) · [Honest limitations](#honest-limitations) · [Reproducing our benchmarks](#reproducing-our-benchmarks) · [What might come next](#what-might-come-next) · [Repo map](#repo-map) · [Credits](#credits)
+
+---
+
+# Start here
+
+## What this is
+
+The recipe and the evidence from tuning [Beam 1.0](https://huggingface.co/reflection/Beam-1.0-501B-A23B-NVFP4) on a
+four-Spark cluster in November 2026: the settings, two small changes to vLLM (five patch files), the scripts that measured everything,
+and an honest list of the 25+ ideas that did not survive testing. It's written so you can hand it to a coding agent
+(Codex, Claude Code, or similar) and let it do the setup.
 
 No weights, images or binaries are included. Everything is downloaded from the original publishers.
 
 ## Results
 
-Measured on our four Sparks, Nov 16–19, 2026. Medians of five runs, one user unless stated, thinking turned off,
+Measured on our four Sparks, Nov 16–19, 2026. Medians of five runs, one user unless stated, thinking off,
 temperature 0, prompt cache cold.
 
 | What we measured | Result | What it means in practice |
@@ -26,14 +56,12 @@ temperature 0, prompt cache cold.
 | Context window | **1,048,576 tokens** configured | The KV pool holds about 1.55M tokens shared across active users. The longest prompt we actually tested was 128K. |
 | Quality | **131/131** official API checks, **29/30** AIME | Same AIME score at one user and at eight users, matching our reference run. |
 
-Starting point for comparison: the stock vLLM image with Reflection's drafter, tuned only with launch flags,
-measured 32.0 tok/s prose and 43.7 tok/s code under the same test. The winner is +25% and +30% on those.
-Full tables, ranges and method: [docs/results.md](docs/results.md).
-
-**Read these numbers fairly.** "Thinking off" means we forced Beam's reasoning budget to zero so every test generates
-the same kind of tokens. With reasoning on, you get better answers on hard problems and wait longer for the first
-visible word. Decode counts every generated token. Prefill times are measured from the client, including
-network and first-token overhead. Server-side prefill rates are a bit higher (3,340 / 3,480 / 2,970 tok/s).
+> [!NOTE]
+> **Read these numbers fairly.** "Thinking off" means Beam's reasoning budget was forced to zero so every test
+> generates the same kind of tokens. With reasoning on, you get better answers on hard problems and wait longer for the
+> first visible word. Decode counts every generated token. The prompt-reading times above are measured at the client,
+> including network and first-token overhead; the server-side rates in the chart are a little higher (3,340 / 3,480 /
+> 2,970 tok/s). Full tables, ranges and dates: [docs/results.md](docs/results.md).
 
 ## What you need
 
@@ -45,9 +73,9 @@ network and first-token overhead. Server-side prefill rates are a bit higher (3,
 - **Docker with GPU support, and key-based SSH** from one control machine to all four Sparks.
 - No Hugging Face token is required. All three Beam repos are public, Apache-2.0.
 
-## Quick start: let your agent do it
+## Set it up with your agent
 
-Clone the repo, open your agent in it, and paste this:
+Clone the repo, open your coding agent in it, and paste this:
 
 ```text
 Read AGENTS.md and README.md in this repo, then set up Reflection Beam 1.0 on my four DGX Sparks
@@ -70,15 +98,16 @@ Follow every hard rule in AGENTS.md. Tell me plainly if something doesn't match 
 says, and don't guess.
 ```
 
-That's the whole setup from your side. [AGENTS.md](AGENTS.md) has the steps, checks and hard limits your agent will
-follow. If you'd rather do it by hand, [docs/manual-setup.md](docs/manual-setup.md) has the same steps as commands.
+That's the whole setup from your side. [AGENTS.md](AGENTS.md) holds the steps, checks and hard rules your agent will
+follow.
 
-### We recommend letting an agent run your Sparks
+> [!TIP]
+> **Why an agent?**  A four-node cluster has a lot of state: which model owns the GPUs, whether a copy is still running, how full each disk is, which container is the known-good one. We ran this whole project through a coding agent with written rules, and the rules mattered more than any single optimization. Ours caught half-finished copies, stale containers and slow boots before they turned into bad measurements. AGENTS.md is those rules, cleaned up.
 
-A four-node cluster has a lot of state: which model owns the GPUs, whether a copy is still running, how full each
-disk is, which container is the known-good one. We ran this whole project through a coding agent with written
-rules, and the rules mattered more than any single optimization. Ours caught half-finished copies, stale
-containers and slow boots before they turned into bad measurements. AGENTS.md is those rules, cleaned up.
+**Doing it by hand** is the same five steps: fill in `configs/cluster.env`, download the pinned model and drafter on
+one Spark and copy them to the others, extract the FP8 attention overlay, build the image with `docker/Dockerfile`,
+then start with `scripts/spark_beam.py`. Commands are in [docs/manual-setup.md](docs/manual-setup.md). If you can't
+build the networking layer (Sparknet), the stock profile runs on the official image unchanged.
 
 ## Using it
 
@@ -95,6 +124,12 @@ curl http://<SPARK1_LAN_IP>:8000/v1/chat/completions -H 'Content-Type: applicati
 Point any OpenAI-compatible tool at `http://<SPARK1_LAN_IP>:8000/v1` with model `beam-nvfp4`. Tool calling and the
 reasoning parser are on. To turn reasoning off for a request, add
 `"reasoning_effort": "minimal", "chat_template_kwargs": {"enable_thinking": false}, "thinking_token_budget": 0`.
+
+---
+
+# Going deeper
+
+Everything below is optional. It explains how the numbers above came about and what we learned along the way.
 
 ## How it works
 
@@ -156,12 +191,6 @@ We tested more ideas than we kept. The short version, with the full ledger in
 - **Not a ranking.** Other published Spark results use different node counts, weights or test methods. We can't say
   this is the fastest Beam setup anywhere, only the best one we found.
 
-## What might come next
-
-A read-only audit (Nov 28) of [bertholomus/TensorFold](https://github.com/bertholomus/TensorFold)'s Beam branch suggests a native engine
-port could reach 52–60 prose and 75–88 code tok/s on four Sparks at 4-bit. **That is a projection. Nobody has built
-or measured it.** See [docs/native-engine-projection.md](docs/native-engine-projection.md).
-
 ## Reproducing our benchmarks
 
 ```bash
@@ -173,6 +202,12 @@ python3 scripts/benchmark_beam.py --url http://<SPARK1_LAN_IP>:8000 --corpus fed
 The corpus is the plain text of *The Federalist Papers* (public domain, Project Gutenberg eBook #1404; our copy's
 SHA-256 is listed in the method doc). Method, metric
 definitions and the eight-user test are in [docs/benchmark-method.md](docs/benchmark-method.md).
+
+## What might come next
+
+A read-only audit (Nov 28) of [bertholomus/TensorFold](https://github.com/bertholomus/TensorFold)'s Beam branch suggests a native engine
+port could reach 52–60 prose and 75–88 code tok/s on four Sparks at 4-bit. **That is a projection. Nobody has built
+or measured it.** See [docs/native-engine-projection.md](docs/native-engine-projection.md).
 
 ## Repo map
 

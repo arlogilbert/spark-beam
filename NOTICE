@@ -1,0 +1,12 @@
+spark-beam
+Copyright 2026 spark-beam contributors
+
+This repository contains patches to source files of vLLM (https://github.com/vllm-project/vllm),
+Copyright contributors to the vLLM project, licensed under the Apache License 2.0.
+
+The serving image built from docker/Dockerfile additionally includes:
+- the official vLLM image for Reflection Beam (Apache-2.0)
+- Sparknet / dgx-spark-networking (https://github.com/christopherowen/dgx-spark-networking), Apache-2.0
+
+Model weights are not included. Reflection AI's Beam 1.0 checkpoints
+(https://huggingface.co/reflection) are licensed under the Apache License 2.0.

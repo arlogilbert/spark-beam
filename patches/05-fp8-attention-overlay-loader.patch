@@ -1,0 +1,25 @@
+--- a/vllm/models/beam/nvidia/model.py
++++ b/vllm/models/beam/nvidia/model.py
+@@ -56,6 +56,7 @@
+     beam_finalize_allreduce_norm_residual_norm,
+ )
+ from .attention import BeamAttention, use_merged_qkv_gate
++from .beam_fp8_attention import overlay_attention_weights, audit_loaded_attention
+ from .layernorm import RMSNorm, beam_norm_residual_norm, beam_rms_norm
+ from .moe import BeamMLP, BeamSparseMoeBlock
+ 
+@@ -426,6 +427,7 @@
+         for module in self.model.modules():
+             if isinstance(module, BeamAttention):
+                 module.warmup_projection()
++        audit_loaded_attention(self)
+ 
+     def __init__(self, *, vllm_config: VllmConfig, prefix: str = "") -> None:
+         super().__init__()
+@@ -546,5 +548,6 @@
+             yield name, weight
+ 
+     def load_weights(self, weights: Iterable[tuple[str, torch.Tensor]]) -> set[str]:
++        weights = overlay_attention_weights(weights, self.config, self.quant_config)
+         loader = AutoWeightsLoader(self)
+         return loader.load_weights(self._strip_lm_head_padding(weights))

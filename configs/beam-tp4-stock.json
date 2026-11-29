@@ -1,0 +1,96 @@
+{
+  "name": "beam-tp4-stock",
+  "description": "Official vLLM image with no patches: DFlash2 depth 3, FlashInfer autotune, BF16 KV 16 GiB/rank, 2 sequences, 1M context. The simplest config we measured.",
+  "image": "vllm/vllm-openai@sha256:7fc940745c389123cf06d150f0dc5022b7d7dafa5e958426248f46b4442b198d",
+  "container": "spark-beam",
+  "served_model_name": "beam-nvfp4",
+  "model": {
+    "repo": "reflection/Beam-1.0-501B-A23B-NVFP4",
+    "revision": "c5621fc926758c3fb0a2944645760bcdc17cf084"
+  },
+  "drafter": {
+    "repo": "reflection/Beam-1.0-501B-A23B-DFlash2",
+    "revision": "163b276be744c8ce2b8385ea85de54edb3088211"
+  },
+  "master_port": 29600,
+  "environment": {
+    "NCCL_DEBUG": "WARN",
+    "NCCL_NET": "IB",
+    "NCCL_IB_DISABLE": "0",
+    "NCCL_SOCKET_IFNAME": "=enp1s0f0np0",
+    "GLOO_SOCKET_IFNAME": "enp1s0f0np0",
+    "NCCL_IB_HCA": "=rocep1s0f0:1,roceP2p1s0f0:1",
+    "NCCL_IB_GID_INDEX": "3",
+    "NCCL_IB_TC": "106",
+    "NCCL_IB_ROCE_VERSION_NUM": "2",
+    "NCCL_IB_ADDR_FAMILY": "AF_INET",
+    "NCCL_CUMEM_HOST_ENABLE": "0",
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "VLLM_ENGINE_READY_TIMEOUT_S": "3600",
+    "OMP_NUM_THREADS": "8",
+    "HF_HOME": "/root/.cache/huggingface",
+    "CUDA_CACHE_PATH": "/root/.cache/cuda"
+  },
+  "serve_args": [
+    "serve",
+    "/beam-checkpoint/snapshots/c5621fc926758c3fb0a2944645760bcdc17cf084",
+    "--served-model-name",
+    "beam-nvfp4",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "8000",
+    "--tensor-parallel-size",
+    "4",
+    "--distributed-executor-backend",
+    "mp",
+    "--nnodes",
+    "4",
+    "--max-model-len",
+    "1048576",
+    "--max-num-seqs",
+    "2",
+    "--max-num-batched-tokens",
+    "8192",
+    "--kv-cache-dtype",
+    "auto",
+    "--kv-cache-memory-bytes",
+    "17179869184",
+    "--gpu-memory-utilization",
+    "0.85",
+    "--enable-prefix-caching",
+    "--enable-chunked-prefill",
+    "--reasoning-parser",
+    "beam",
+    "--tool-call-parser",
+    "beam",
+    "--enable-auto-tool-choice",
+    "--kernel-config",
+    "{\"enable_flashinfer_autotune\": true}",
+    "--enable-prompt-tokens-details",
+    "--speculative-config",
+    "{\"method\": \"dflash\", \"model\": \"/beam-drafter/snapshots/163b276be744c8ce2b8385ea85de54edb3088211\", \"num_speculative_tokens\": 3, \"attention_backend\": \"FLASH_ATTN\", \"draft_tensor_parallel_size\": 4}"
+  ],
+  "extra_mounts": [
+    {
+      "source": "${HF_HUB}/models--reflection--Beam-1.0-501B-A23B-DFlash2",
+      "destination": "/beam-drafter"
+    }
+  ],
+  "measured": {
+    "date": "2026-11-13",
+    "decode_c1_tok_s_thinking_off": {
+      "prose": 31.99,
+      "code": 43.69
+    },
+    "prefill_server_tok_s": {
+      "4096": 3214,
+      "32768": 3310,
+      "131072": 2620
+    }
+  },
+  "notes": [
+    "max-num-seqs 2 is what we measured on this image. 8 should work (it did on the winner) but we did not measure it on the stock image."
+  ]
+}

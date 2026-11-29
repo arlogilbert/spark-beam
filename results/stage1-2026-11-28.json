@@ -1,0 +1,80 @@
+{
+ "date": "2026-11-28",
+ "protocol": "benchmark_beam.py, thinking off, --require-zero-reasoning --ignore-eos --repeats 3, servers fully stopped and GPUs verified idle between runs, max-num-seqs 8, no file transfers during tests",
+ "baseline": {
+  "profile": "beam-tp4-winner",
+  "decode_tok_s": {
+   "prose": 39.95,
+   "code": 56.71
+  },
+  "prefill_client_tok_s": {
+   "4096": 2713,
+   "32768": 3358,
+   "131072": 2924
+  },
+  "prefill_server_tok_s": {
+   "4096": 3340,
+   "32768": 3480,
+   "131072": 2970
+  }
+ },
+ "candidates": [
+  {
+   "name": "prefill collective overlap (2 streams, MoE split K=4, o_proj K=2)",
+   "decode_tok_s": {
+    "prose": 40.53,
+    "code": 60.98
+   },
+   "prefill_client_tok_s": {
+    "4096": 1727,
+    "32768": 2584
+   },
+   "prefill_server_tok_s": {
+    "4096": 1954,
+    "32768": 2657
+   },
+   "notes": "32K is a single run; 128K cancelled. MoE splitting re-reads expert weights from memory per chunk.",
+   "verdict": "rejected"
+  },
+  {
+   "name": "FP8 E4M3 all-gather in prefill (BF16 reduce-scatter + FP8 all-gather)",
+   "decode_tok_s": {
+    "prose": 40.76,
+    "code": 55.81
+   },
+   "prefill_client_tok_s": {
+    "4096": 2708,
+    "32768": 3368,
+    "131072": 3034
+   },
+   "prefill_server_tok_s": {
+    "4096": 3339,
+    "32768": 3490,
+    "131072": 3081
+   },
+   "quality": "11-item smoke 8/11, no regressions vs baseline",
+   "notes": "six unfused PyTorch quant/dequant ops eat most of the gain",
+   "verdict": "not promoted"
+  },
+  {
+   "name": "expert parallel EP4 (--enable-expert-parallel)",
+   "decode_tok_s": {
+    "prose": 31.37,
+    "code": 47.75
+   },
+   "prefill_client_tok_s": {
+    "4096": 2846,
+    "32768": 3751,
+    "131072": 3270
+   },
+   "prefill_server_tok_s": {
+    "4096": 3718,
+    "32768": 3928,
+    "131072": 3328
+   },
+   "notes": "single-user expert imbalance across ranks plus a PyNCCL fallback on the EP group",
+   "verdict": "rejected"
+  }
+ ],
+ "not_measured": "C8 throughput and the full 131-test / AIME quality gate were not run for any Stage 1 candidate"
+}

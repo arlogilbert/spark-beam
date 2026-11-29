@@ -1,0 +1,282 @@
+{
+ "description": "Stock-tuned profile (official image, DFlash2 depth 3, autotune, seq 2; measured 2026-11-13) vs Nov 2026 winner (measured 2026-11-17), same prompts, 5 repeats each, thinking off, T=0, seed 0, 512 forced tokens for generation, 16 tokens for prefill probes, cold prompt cache.",
+ "source": "cleaned from our raw comparison file; per-request SSE logs not included",
+ "comparisons": [
+  {
+   "category": "prose",
+   "metric": "generation_tokens_per_s",
+   "repeats": 5,
+   "median_change_percent": 24.89,
+   "stock_tuned": {
+    "generation_tokens_per_s": {
+     "median": 31.99,
+     "samples": [
+      32.62,
+      29.36,
+      31.99,
+      33.36,
+      30.51
+     ]
+    },
+    "ttft_s": {
+     "median": 0.583,
+     "samples": [
+      0.543,
+      0.738,
+      0.583,
+      0.551,
+      0.731
+     ]
+    },
+    "prompt_tokens": 83,
+    "completion_tokens": 512
+   },
+   "winner": {
+    "generation_tokens_per_s": {
+     "median": 39.95,
+     "samples": [
+      38.43,
+      36.87,
+      41.18,
+      41.19,
+      39.95
+     ]
+    },
+    "ttft_s": {
+     "median": 0.435,
+     "samples": [
+      0.436,
+      0.422,
+      0.434,
+      0.438,
+      0.435
+     ]
+    },
+    "prompt_tokens": 83,
+    "completion_tokens": 512
+   }
+  },
+  {
+   "category": "code",
+   "metric": "generation_tokens_per_s",
+   "repeats": 5,
+   "median_change_percent": 29.8,
+   "stock_tuned": {
+    "generation_tokens_per_s": {
+     "median": 43.69,
+     "samples": [
+      40.9,
+      46.6,
+      39.8,
+      43.69,
+      47.16
+     ]
+    },
+    "ttft_s": {
+     "median": 0.55,
+     "samples": [
+      0.552,
+      0.535,
+      0.55,
+      0.551,
+      0.531
+     ]
+    },
+    "prompt_tokens": 77,
+    "completion_tokens": 512
+   },
+   "winner": {
+    "generation_tokens_per_s": {
+     "median": 56.71,
+     "samples": [
+      55.96,
+      54.38,
+      58.07,
+      57.0,
+      56.71
+     ]
+    },
+    "ttft_s": {
+     "median": 0.42,
+     "samples": [
+      0.42,
+      0.415,
+      0.531,
+      0.42,
+      0.418
+     ]
+    },
+    "prompt_tokens": 77,
+    "completion_tokens": 512
+   }
+  },
+  {
+   "category": "prefill-4096",
+   "metric": "server_prefill_tokens_per_s",
+   "repeats": 5,
+   "median_change_percent": 3.93,
+   "stock_tuned": {
+    "server_prefill_tokens_per_s": {
+     "median": 3213.8,
+     "samples": [
+      3197.06,
+      3216.49,
+      3216.51,
+      3213.8,
+      1784.81
+     ]
+    },
+    "ttft_s": {
+     "median": 1.629,
+     "samples": [
+      1.629,
+      1.615,
+      1.618,
+      1.654,
+      3.17
+     ]
+    },
+    "prompt_tokens": 4097,
+    "completion_tokens": 16,
+    "client_prefill_tokens_per_s_median": 2515.5
+   },
+   "winner": {
+    "server_prefill_tokens_per_s": {
+     "median": 3340.18,
+     "samples": [
+      3340.18,
+      3331.44,
+      3343.72,
+      3349.19,
+      3337.52
+     ]
+    },
+    "ttft_s": {
+     "median": 1.51,
+     "samples": [
+      1.508,
+      1.515,
+      1.51,
+      1.503,
+      1.511
+     ]
+    },
+    "prompt_tokens": 4097,
+    "completion_tokens": 16,
+    "client_prefill_tokens_per_s_median": 2713.2
+   }
+  },
+  {
+   "category": "prefill-32768",
+   "metric": "server_prefill_tokens_per_s",
+   "repeats": 5,
+   "median_change_percent": 5.12,
+   "stock_tuned": {
+    "server_prefill_tokens_per_s": {
+     "median": 3310.32,
+     "samples": [
+      3317.44,
+      3303.57,
+      2357.52,
+      3310.32,
+      3319.18
+     ]
+    },
+    "ttft_s": {
+     "median": 10.288,
+     "samples": [
+      10.265,
+      10.306,
+      14.289,
+      10.288,
+      10.281
+     ]
+    },
+    "prompt_tokens": 32768,
+    "completion_tokens": 16,
+    "client_prefill_tokens_per_s_median": 3184.9
+   },
+   "winner": {
+    "server_prefill_tokens_per_s": {
+     "median": 3479.9,
+     "samples": [
+      3534.93,
+      3431.34,
+      3293.82,
+      3536.12,
+      3479.9
+     ]
+    },
+    "ttft_s": {
+     "median": 9.759,
+     "samples": [
+      9.625,
+      9.898,
+      10.295,
+      9.613,
+      9.759
+     ]
+    },
+    "prompt_tokens": 32768,
+    "completion_tokens": 16,
+    "client_prefill_tokens_per_s_median": 3357.6
+   }
+  },
+  {
+   "category": "prefill-131072",
+   "metric": "server_prefill_tokens_per_s",
+   "repeats": 5,
+   "median_change_percent": 13.36,
+   "stock_tuned": {
+    "server_prefill_tokens_per_s": {
+     "median": 2620.23,
+     "samples": [
+      2645.45,
+      2498.49,
+      2620.23,
+      2636.55,
+      2429.05
+     ]
+    },
+    "ttft_s": {
+     "median": 50.722,
+     "samples": [
+      50.241,
+      53.366,
+      50.722,
+      50.397,
+      54.652
+     ]
+    },
+    "prompt_tokens": 131072,
+    "completion_tokens": 16,
+    "client_prefill_tokens_per_s_median": 2584.1
+   },
+   "winner": {
+    "server_prefill_tokens_per_s": {
+     "median": 2970.4,
+     "samples": [
+      3004.54,
+      2984.33,
+      2938.19,
+      2967.21,
+      2970.4
+     ]
+    },
+    "ttft_s": {
+     "median": 44.825,
+     "samples": [
+      44.266,
+      44.564,
+      45.314,
+      44.825,
+      44.953
+     ]
+    },
+    "prompt_tokens": 131072,
+    "completion_tokens": 16,
+    "client_prefill_tokens_per_s_median": 2924.1
+   }
+  }
+ ]
+}

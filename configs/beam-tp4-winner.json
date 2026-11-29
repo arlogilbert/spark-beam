@@ -1,0 +1,129 @@
+{
+  "name": "beam-tp4-winner",
+  "description": "Nov 19, 2026 winner: NVFP4 experts + official FP8 attention projections, Sparknet small collectives, DFlash2 depth 3, BF16 KV 16 GiB/rank, 8 sequences, 1M context.",
+  "image": "spark-beam:winner",
+  "container": "spark-beam",
+  "served_model_name": "beam-nvfp4",
+  "model": {
+    "repo": "reflection/Beam-1.0-501B-A23B-NVFP4",
+    "revision": "c5621fc926758c3fb0a2944645760bcdc17cf084"
+  },
+  "drafter": {
+    "repo": "reflection/Beam-1.0-501B-A23B-DFlash2",
+    "revision": "163b276be744c8ce2b8385ea85de54edb3088211"
+  },
+  "master_port": 29600,
+  "environment": {
+    "NCCL_DEBUG": "WARN",
+    "NCCL_NET": "IB",
+    "NCCL_IB_DISABLE": "0",
+    "NCCL_SOCKET_IFNAME": "=enp1s0f0np0",
+    "GLOO_SOCKET_IFNAME": "enp1s0f0np0",
+    "NCCL_IB_HCA": "=rocep1s0f0:1,roceP2p1s0f0:1",
+    "NCCL_IB_GID_INDEX": "3",
+    "NCCL_IB_TC": "106",
+    "NCCL_IB_ROCE_VERSION_NUM": "2",
+    "NCCL_IB_ADDR_FAMILY": "AF_INET",
+    "NCCL_CUMEM_HOST_ENABLE": "0",
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "VLLM_ENGINE_READY_TIMEOUT_S": "3600",
+    "OMP_NUM_THREADS": "8",
+    "HF_HOME": "/root/.cache/huggingface",
+    "CUDA_CACHE_PATH": "/root/.cache/cuda",
+    "BEAM_SPARKNET_ONESHOT": "1",
+    "SPARKNET_ROCE_TRAFFIC_CLASS": "106",
+    "SPARKNET_ROCE_TOPOLOGY": "direct",
+    "SPARKNET_ROCE_ALLGATHER_MAX_BYTES": "4194304",
+    "SPARKNET_ROCE_ALLREDUCE_CAPACITY_BYTES": "2097152",
+    "SPARKNET_ROCE_ALLREDUCE_DISPATCH_MAX_BYTES": "2097152",
+    "SPARKNET_ROCE_GID_INDEX": "3",
+    "SPARKNET_ROCE_PROXY_CPU": "big",
+    "SPARKNET_ROCE_TIMEOUT_MS": "10000",
+    "SPARKNET_ROCE_HCA": "rocep1s0f0,roceP2p1s0f0",
+    "SPARKNET_ROCE_CACHE_DIR": "/opt/sparknet/roce",
+    "BEAM_FP8_ATTENTION_PATH": "/beam-fp8-attention/attention.safetensors"
+  },
+  "serve_args": [
+    "serve",
+    "/beam-checkpoint/snapshots/c5621fc926758c3fb0a2944645760bcdc17cf084",
+    "--served-model-name",
+    "beam-nvfp4",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "8000",
+    "--tensor-parallel-size",
+    "4",
+    "--distributed-executor-backend",
+    "mp",
+    "--nnodes",
+    "4",
+    "--max-model-len",
+    "1048576",
+    "--max-num-seqs",
+    "8",
+    "--max-num-batched-tokens",
+    "8192",
+    "--kv-cache-dtype",
+    "auto",
+    "--kv-cache-memory-bytes",
+    "17179869184",
+    "--gpu-memory-utilization",
+    "0.85",
+    "--enable-prefix-caching",
+    "--enable-chunked-prefill",
+    "--reasoning-parser",
+    "beam",
+    "--tool-call-parser",
+    "beam",
+    "--enable-auto-tool-choice",
+    "--kernel-config",
+    "{\"enable_flashinfer_autotune\": true}",
+    "--enable-prompt-tokens-details",
+    "--speculative-config",
+    "{\"method\": \"dflash\", \"model\": \"/beam-drafter/snapshots/163b276be744c8ce2b8385ea85de54edb3088211\", \"num_speculative_tokens\": 3, \"attention_backend\": \"FLASH_ATTN\", \"draft_tensor_parallel_size\": 4}"
+  ],
+  "extra_mounts": [
+    {
+      "source": "${HF_HUB}/models--reflection--Beam-1.0-501B-A23B-DFlash2",
+      "destination": "/beam-drafter"
+    },
+    {
+      "source": "${BEAM_FP8_ATTENTION_DIR}",
+      "destination": "/beam-fp8-attention"
+    }
+  ],
+  "measured": {
+    "date": "2026-11-16 to 2026-11-19",
+    "decode_c1_tok_s": {
+      "prose": 39.95,
+      "code": 56.71
+    },
+    "prefill_client_tok_s": {
+      "4096": 2713,
+      "32768": 3358,
+      "131072": 2924
+    },
+    "prefill_server_tok_s": {
+      "4096": 3340,
+      "32768": 3480,
+      "131072": 2970
+    },
+    "c8_aggregate_tok_s": {
+      "prose": 105.2,
+      "code": 150.0
+    },
+    "quality": {
+      "official_api_checks": "131/131",
+      "aime_c1": "29/30",
+      "aime_c8": "29/30"
+    }
+  },
+  "notes": [
+    "NCCL_DEBUG was INFO in our runs; WARN here only reduces log volume.",
+    "BEAM_ZIP_ENABLE=1 was set in our runs but did nothing on this path (it only engages for unquantized BF16 attention projections). The hook is removed in this repo's image.",
+    "Interface/HCA names are the DGX Spark defaults (enp1s0f0np0, rocep1s0f0, roceP2p1s0f0). Check yours with `ibdev2netdev`.",
+    "NCCL_IB_TC / SPARKNET_ROCE_TRAFFIC_CLASS 106 and GID index 3 match the RoCE v2 + PFC setup on our switch. Match them to your switch's lossless class."
+  ]
+}

@@ -1,0 +1,32 @@
+--- a/vllm/v1/worker/gpu_worker.py
++++ b/vllm/v1/worker/gpu_worker.py
+@@ -4,6 +4,7 @@
+ 
+ import gc
+ import os
++import sys
+ import time
+ from collections.abc import Callable
+ from contextlib import AbstractContextManager, contextmanager, nullcontext
+@@ -966,6 +967,9 @@
+         cuda_graph_memory_bytes = 0
+         if not self.model_config.enforce_eager:
+             with self._get_cudagraph_capture_context():
++                if os.environ.get("BEAM_FP8_ATTENTION_PATH"):
++                    from beam_fp8_capture_verify import before_capture as _beam_fp8_before_capture
++                    _beam_fp8_before_capture(self.model_runner)
+                 cuda_graph_memory_bytes = self.model_runner.capture_model()
+ 
+         # Compare actual vs estimated CUDA graph memory (if we did profiling)
+@@ -1082,6 +1086,11 @@
+ 
+         # All warmup is done — start monitoring for unexpected JIT
+         # compilations that would cause latency spikes during inference.
++        if "sparknet.oneshot" in sys.modules:
++            sys.modules["sparknet.oneshot"].freeze_kernel_resolution("Beam warm-up complete")
++        if os.environ.get("BEAM_FP8_ATTENTION_PATH"):
++            from beam_fp8_capture_verify import arm as _beam_fp8_arm
++            _beam_fp8_arm(self.model_runner)
+         self._maybe_activate_jit_monitor()
+ 
+         # Freeze the worker heap so the GC won't scan static objects

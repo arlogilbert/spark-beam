@@ -1,0 +1,7 @@
+{
+  "chat_template_kwargs": {
+    "enable_thinking": false
+  },
+  "thinking_token_budget": 0,
+  "include_reasoning": true
+}

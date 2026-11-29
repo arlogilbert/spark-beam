@@ -1,0 +1,79 @@
+--- a/vllm/distributed/device_communicators/cuda_communicator.py
++++ b/vllm/distributed/device_communicators/cuda_communicator.py
+@@ -2,6 +2,8 @@
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ 
+ 
++import os
++
+ import torch
+ from torch.distributed import ProcessGroup
+ 
+@@ -196,6 +198,18 @@
+             # an MI300 series.
+             self.qr_comm = QuickAllReduce(group=self.cpu_group, device=self.device)
+ 
++        self.beam_sparknet_comm = None
++        if os.getenv("BEAM_SPARKNET_ONESHOT", "0") == "1" and unique_name.split(":")[0] == "tp":
++            if self.world_size != 4 or not use_custom_allreduce:
++                raise RuntimeError("Beam Sparknet requires TP4 and enabled custom collectives")
++            from sparknet.integration.vllm import SparknetOneShotAllReduce
++            self.beam_sparknet_comm = SparknetOneShotAllReduce(
++                group=self.cpu_group, device_group=self.device_group,
++                device=self.device, global_ranks=self.ranks,
++                nccl_available=self.pynccl_comm is not None and not self.pynccl_comm.disabled,
++            )
++            if self.beam_sparknet_comm.disabled:
++                raise RuntimeError("Requested Beam Sparknet transport was disabled")
+         if self.world_size > 1:
+             self._log_all_reduce_backend_selection()
+ 
+@@ -294,6 +308,7 @@
+         depends on the input tensor.
+         """
+         all_potential_ar_backends = [
++            "SPARKNET_ONESHOT",
+             "FLASHINFER_PCIE_IPC",
+             "FLASHINFER",
+             "NCCL_SYMM_MEM",
+@@ -304,6 +319,8 @@
+             "PYNCCL",
+         ]
+         enabled_ar_backends: list[str] = []
++        if self.beam_sparknet_comm is not None:
++            enabled_ar_backends.append("SPARKNET_ONESHOT")
+         if (
+             self.fi_pcie_ipc_ar_comm is not None
+             and not self.fi_pcie_ipc_ar_comm.disabled
+@@ -360,6 +377,11 @@
+         )
+ 
+     def all_reduce(self, input_):
++        sparknet = self.beam_sparknet_comm
++        if sparknet is not None and sparknet.should_custom_ar(input_):
++            output = sparknet.custom_all_reduce(input_)
++            assert output is not None
++            return output
+         fi_ar_comm = self.fi_ar_comm
+         use_fi_ar = (
+             fi_ar_comm is not None
+@@ -458,6 +480,9 @@
+         return ca_comm.custom_reduce_scatter(input_.contiguous())
+ 
+     def all_gather(self, input_: torch.Tensor, dim: int = -1) -> torch.Tensor:
++        sparknet = self.beam_sparknet_comm
++        if sparknet is not None and sparknet.should_all_gather(input_, dim):
++            return sparknet.all_gather(input_, dim)
+         # Route uniform dim-0 all-gathers through NVLS symmetric memory when
+         # enabled (mirrors reduce_scatter); otherwise fall back to the
+         # PyNccl/base-class all-gather. Sequence parallelism's
+@@ -804,6 +829,9 @@
+             raise ValueError("No PyNCCL communicator found")
+ 
+     def destroy(self):
++        if self.beam_sparknet_comm is not None:
++            self.beam_sparknet_comm.close()
++            self.beam_sparknet_comm = None
+         if self.pynccl_comm is not None:
+             self.pynccl_comm.destroy()
+             self.pynccl_comm = None

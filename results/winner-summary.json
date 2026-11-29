@@ -1,0 +1,112 @@
+{
+ "profile": "configs/beam-tp4-winner.json",
+ "model": "reflection/Beam-1.0-501B-A23B-NVFP4@c5621fc926758c3fb0a2944645760bcdc17cf084",
+ "fp8_attention": "reflection/Beam-1.0-501B-A23B-FP8@acc3abd45767664dd1891b794eeec8c439367fb7 (q/k/v/o/gate only)",
+ "drafter": "reflection/Beam-1.0-501B-A23B-DFlash2@163b276be744c8ce2b8385ea85de54edb3088211, depth 3",
+ "c1": {
+  "date": "2026-11-17",
+  "repeats": 5,
+  "decode_tok_s": {
+   "prose": 39.95,
+   "code": 56.71
+  },
+  "decode_range_tok_s": {
+   "prose": [
+    36.87,
+    41.19
+   ],
+   "code": [
+    54.38,
+    58.07
+   ]
+  },
+  "ttft_s": {
+   "prose": 0.435,
+   "code": 0.42
+  },
+  "prefill_server_tok_s": {
+   "4096": 3340,
+   "32768": 3480,
+   "131072": 2970
+  },
+  "prefill_client_tok_s": {
+   "4096": 2713,
+   "32768": 3358,
+   "131072": 2924
+  },
+  "prefill_ttft_s": {
+   "4096": 1.51,
+   "32768": 9.759,
+   "131072": 44.825
+  }
+ },
+ "c8": {
+  "date": "2026-11-18",
+  "aggregate_all_active_tok_s": {
+   "prose": 105.2,
+   "code": 150.0
+  },
+  "aggregate_cohort_tok_s": {
+   "prose": 100.76,
+   "code": 142.0
+  },
+  "median_per_user_tok_s": {
+   "prose": 13.58,
+   "code": 19.35
+  },
+  "median_inter_token_ms": {
+   "prose": 73.65,
+   "code": 51.71
+  },
+  "median_visible_ttft_s": {
+   "prose": 1.118,
+   "code": 1.053
+  }
+ },
+ "varied_task_sweep_aggregate_tok_s": {
+  "date": "2026-11-18",
+  "users": [
+   1,
+   2,
+   4,
+   8
+  ],
+  "prose": [
+   34.33,
+   54.14,
+   70.54,
+   84.52
+  ],
+  "code": [
+   53.54,
+   75.88,
+   101.23,
+   135.46
+  ]
+ },
+ "quality": {
+  "date": "2026-11-18",
+  "beam_verifier_functional": "131/131",
+  "smoke": "8/11 (same three known misses as all earlier builds)",
+  "canaries": "3/3",
+  "aime26_c1": "29/30",
+  "aime26_c8": "29/30"
+ },
+ "public_replay_four_streams_tok_s": {
+  "date": "2026-11-18",
+  "ours_4x_spark": {
+   "code_2k": 104.54,
+   "code_46k": 80.63,
+   "prose_46k": 76.15
+  },
+  "published_2x_spark_tensorfold_exl3": {
+   "code_2k": 64.7,
+   "code_46k": 63.9,
+   "prose_46k": 60.7
+  }
+ },
+ "mixed_latency_short_chat_behind_46k_cold_read_s": {
+  "ours": 12.36,
+  "published_2x_spark": 2.17
+ }
+}

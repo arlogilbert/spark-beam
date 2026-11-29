@@ -1,0 +1,51 @@
+{
+  "config_groups": {
+    "FP8_DYNAMIC": {
+      "format": "float-quantized",
+      "input_activations": {
+        "actorder": null,
+        "block_structure": null,
+        "dynamic": true,
+        "group_size": null,
+        "num_bits": 8,
+        "observer": null,
+        "observer_kwargs": {},
+        "scale_dtype": null,
+        "strategy": "token",
+        "symmetric": true,
+        "type": "float",
+        "zp_dtype": null
+      },
+      "output_activations": null,
+      "targets": [
+        "Linear"
+      ],
+      "weights": {
+        "actorder": null,
+        "block_structure": null,
+        "dynamic": false,
+        "group_size": null,
+        "num_bits": 8,
+        "observer": "memoryless_minmax",
+        "observer_kwargs": {},
+        "scale_dtype": null,
+        "strategy": "channel",
+        "symmetric": true,
+        "type": "float",
+        "zp_dtype": null
+      }
+    }
+  },
+  "format": "float-quantized",
+  "global_compression_ratio": null,
+  "ignore": [
+    "lm_head",
+    "model.embed_tokens",
+    "re:.*mlp\\.gate$"
+  ],
+  "kv_cache_scheme": null,
+  "quant_method": "compressed-tensors",
+  "quantization_status": "compressed",
+  "transform_config": {},
+  "version": "0.18.0"
+}
